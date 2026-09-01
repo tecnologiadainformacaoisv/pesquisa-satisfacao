@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a3d62">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="assets/logo-192.png">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pesquisa - Colaborador">
+<meta name="app-version" content="1.1.14">
+<link rel="stylesheet" href="css/instituto.css">
+<title>Pesquisa de Satisfação — Colaborador</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #0a3d62 0%, #1e5f8a 50%, #2980b9 100%);
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 28px;
+    touch-action: manipulation;
+  }
+
+  .card {
+    background: white;
+    border-radius: 24px;
+    padding: 40px 44px;
+    width: min(680px, 95vw);
+    max-height: calc(100dvh - 52px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.3);
+    position: relative;
+    scrollbar-width: none;
+  }
+  .card::-webkit-scrollbar { display: none; }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #0a3d62, #2980b9, #27ae60);
+  }
+
+  .logo-area {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .logo-isv {
+    height: 60px;
+    width: auto;
+    max-width: 200px;
+    object-fit: contain;
+    justify-self: start;
+  }
+  .logo-municipio {
+    height: 72px;
+    width: auto;
+    max-width: 190px;
+    object-fit: contain;
+    justify-self: end;
+    margin-right: 12px;
+    display: none;
+  }
+  .logo-icon {
+    font-size: 28px;
+    display: block;
+    margin-bottom: 3px;
+  }
+  .hospital-name {
+    font-size: 17px;
+    color: #1e5f8a;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-align: center;
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .progress-bar {
+    background: #e8f4f8;
+    border-radius: 99px;
+    height: 8px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    background: linear-gradient(90deg, #1e5f8a, #2980b9);
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+
+  .step { display: none; }
+  .step.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-label {
+    font-size: 14px; font-weight: 600; color: #7f8c8d;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;
+  }
+  .question-text {
+    font-size: 22px; font-weight: 700; color: #2c3e50;
+    line-height: 1.35; margin-bottom: 32px;
+  }
+
+  /* Stars */
+  .stars { display: flex; gap: 12px; justify-content: center; margin-bottom: 32px; }
+  .star-btn { font-size: 48px; cursor: pointer; transition: transform 0.15s, filter 0.15s; background: none; border: none; line-height: 1; filter: grayscale(1) opacity(0.4); }
+  .star-btn:hover { transform: scale(1.15); }
+  .star-btn.lit { filter: drop-shadow(0 0 6px rgba(243,156,18,0.5)); }
+  .star-labels { display: flex; justify-content: space-between; font-size: 13px; color: #95a5a6; margin-bottom: 28px; margin-top: -20px; }
+
+  /* Sim/Não */
+  .simnao-grid { display: flex; gap: 16px; justify-content: center; margin-bottom: 32px; }
+  .simnao-btn {
+    flex: 1; max-width: 160px; padding: 20px; border-radius: 16px;
+    border: 2px solid #dce6f0; background: white; font-size: 18px; font-weight: 700;
+    color: #2c3e50; cursor: pointer; transition: all 0.15s;
+  }
+  .simnao-btn:hover { border-color: #2980b9; background: #eaf4fb; }
+  .simnao-btn.selected.sim { background: #27ae60; border-color: transparent; color: white; }
+  .simnao-btn.selected.nao { background: #e74c3c; border-color: transparent; color: white; }
+
+  /* Textarea */
+  textarea {
+    width: 100%; min-height: 110px; border: 2px solid #dce6f0;
+    border-radius: 14px; padding: 14px 16px; font-size: 16px;
+    font-family: inherit; color: #2c3e50; resize: none; outline: none;
+    transition: border-color 0.2s; margin-bottom: 24px;
+  }
+  textarea:focus { border-color: #2980b9; }
+  textarea::placeholder { color: #bdc3c7; }
+
+  /* Buttons */
+  .btn-next {
+    display: block; width: 100%; padding: 18px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #1e5f8a, #2980b9); color: white;
+    font-size: 18px; font-weight: 700; cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(41,128,185,0.4); }
+  .btn-next:active { transform: translateY(0); }
+  .btn-next:disabled { background: #bdc3c7; cursor: default; transform: none; box-shadow: none; }
+
+  .btn-skip {
+    display: block; width: 100%; margin-top: 12px; padding: 14px; border-radius: 14px;
+    border: 2px solid #dce6f0; background: white; color: #7f8c8d;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-skip:hover { border-color: #95a5a6; color: #2c3e50; }
+
+  .btn-back {
+    display: block; width: 100%; margin-top: 12px; padding: 14px; border-radius: 14px;
+    border: 2px solid #dce6f0; background: white; color: #7f8c8d;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-back:hover { border-color: #95a5a6; color: #2c3e50; }
+
+  @keyframes wave {
+    0%, 60%, 100% { transform: rotate(0deg);  }
+    10%           { transform: rotate(14deg); }
+    20%           { transform: rotate(-8deg); }
+    30%           { transform: rotate(14deg); }
+    40%           { transform: rotate(-4deg); }
+    50%           { transform: rotate(10deg); }
+  }
+
+  /* Welcome */
+  .welcome-icon {
+    font-size: 72px; text-align: center; margin-bottom: 20px;
+    display: block;
+    animation: wave 3s ease-in-out infinite;
+    transform-origin: 70% 70%;
+  }
+  .welcome-title { font-size: 28px; font-weight: 800; color: #1e5f8a; text-align: center; margin-bottom: 12px; }
+  .welcome-sub { font-size: 16px; color: #7f8c8d; text-align: center; line-height: 1.6; margin-bottom: 24px; }
+
+  .unit-badge {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: #eaf4fb; color: #1e5f8a; border-radius: 99px;
+    padding: 7px 16px; font-size: 14px; font-weight: 600;
+    margin: 0 auto 12px; width: fit-content;
+  }
+  .unit-badge.unconfigured {
+    background: #fef9e7; color: #d68910; cursor: pointer;
+  }
+
+  .tipo-badge {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: #fdf2e9; color: #b9770e; border-radius: 99px;
+    padding: 6px 14px; font-size: 13px; font-weight: 600;
+    margin: 0 auto 20px; width: fit-content;
+  }
+
+  .time-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: #eaf4fb; color: #1e5f8a; border-radius: 99px;
+    padding: 6px 14px; font-size: 14px; font-weight: 600;
+    margin: 0 auto 36px; width: fit-content;
+  }
+
+  /* Thank you */
+  .thanks-icon { font-size: 80px; text-align: center; margin-bottom: 20px; animation: pop 0.5s ease; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  .thanks-title { font-size: 28px; font-weight: 800; color: #27ae60; text-align: center; margin-bottom: 12px; }
+  .thanks-sub { font-size: 16px; color: #7f8c8d; text-align: center; line-height: 1.6; margin-bottom: 12px; }
+  .countdown { font-size: 48px; font-weight: 800; color: #1e5f8a; text-align: center; margin: 20px 0; }
+
+  /* Config overlay */
+  .config-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(10, 61, 98, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+  }
+
+  .config-box {
+    background: white; border-radius: 24px; padding: 40px 36px;
+    width: min(420px, 95vw); box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+  }
+  .config-box h2 { font-size: 20px; font-weight: 800; color: #1e5f8a; margin-bottom: 6px; }
+  .config-box p  { font-size: 14px; color: #7f8c8d; margin-bottom: 24px; }
+
+  .config-field { margin-bottom: 18px; }
+  .config-field label { display: block; font-size: 13px; font-weight: 700; color: #7f8c8d; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .config-field input {
+    width: 100%; padding: 13px 16px; border: 2px solid #dce6f0; border-radius: 12px;
+    font-size: 16px; font-family: inherit; outline: none; transition: border-color 0.2s; color: #2c3e50;
+  }
+  .config-field input:focus { border-color: #2980b9; }
+  .config-field .tipo-fixo {
+    padding: 13px 16px; border: 2px solid #dce6f0; border-radius: 12px;
+    font-size: 15px; color: #b9770e; background: #fdf2e9; font-weight: 600;
+  }
+
+  .config-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .btn-config-save {
+    flex: 1; padding: 14px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #1e5f8a, #2980b9); color: white;
+    font-size: 16px; font-weight: 700; cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-config-save:hover { opacity: 0.88; }
+  .btn-config-cancel {
+    padding: 14px 20px; border-radius: 12px; border: 2px solid #dce6f0;
+    background: white; color: #7f8c8d; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  .config-error { color: #e74c3c; font-size: 13px; margin-top: 10px; display: none; }
+  .config-field select {
+    width: 100%; padding: 13px 16px; border: 2px solid #dce6f0; border-radius: 12px;
+    font-size: 16px; font-family: inherit; outline: none; transition: border-color 0.2s; color: #2c3e50;
+    background: white; cursor: pointer;
+  }
+  .config-field select:focus { border-color: #2980b9; }
+  .config-field select:disabled { background: #f8fafc; color: #bdc3c7; cursor: not-allowed; }
+  .btn-config-save:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+  /* Fixed links */
+  .admin-link {
+    display: none;
+    position: fixed; bottom: 16px; right: 20px;
+    font-size: 18px; color: rgba(255,255,255,0.35);
+    text-decoration: none; cursor: pointer; user-select: none;
+    background: none; border: none; padding: 8px;
+    z-index: 50;
+  }
+  .admin-link:hover { color: rgba(255,255,255,0.7); }
+
+  .btn-config-inline {
+    display: block; width: 100%; margin-top: 12px; padding: 12px;
+    border-radius: 14px; border: 2px solid #dce6f0; background: white;
+    color: #95a5a6; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .btn-config-inline:hover { border-color: #1e5f8a; color: #1e5f8a; }
+
+  /* Offline feedback */
+  #offline-banner {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9998;
+    background: #d97706; color: white; text-align: center;
+    padding: 10px 16px; font-size: 14px; font-weight: 600;
+    display: none;
+  }
+  #queue-info {
+    position: fixed; bottom: 16px; left: 20px;
+    background: rgba(10,61,98,0.88); color: white;
+    border-radius: 99px; padding: 7px 14px;
+    font-size: 13px; font-weight: 600;
+    display: none; z-index: 50;
+  }
+  #sync-toast {
+    position: fixed; bottom: 52px; left: 20px;
+    background: rgba(10,61,98,0.92); color: white;
+    border-radius: 12px; padding: 10px 16px;
+    font-size: 13px; font-weight: 600;
+    display: none; z-index: 51;
+    max-width: min(300px, 85vw);
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 20px 18px; }
+    .logo-area { margin-bottom: 14px; }
+    .logo-isv { height: 36px; max-width: 120px; }
+    .logo-municipio { height: 42px; max-width: 100px; margin-right: 4px; }
+    .logo-icon { font-size: 18px; margin-bottom: 1px; }
+    .hospital-name { font-size: 12px; }
+    .progress-bar { margin-bottom: 18px; }
+    .welcome-icon { font-size: 48px; margin-bottom: 10px; }
+    .welcome-title { font-size: 22px; margin-bottom: 8px; }
+    .welcome-sub { font-size: 14px; margin-bottom: 14px; }
+    .time-badge { margin-bottom: 18px; }
+    .question-text { font-size: 18px; margin-bottom: 20px; }
+    .star-btn { font-size: 36px; }
+    .stars { gap: 8px; margin-bottom: 16px; }
+    .star-labels { margin-bottom: 16px; }
+    .btn-next { padding: 14px; font-size: 16px; }
+    .btn-skip, .btn-back { padding: 11px; font-size: 15px; margin-top: 8px; }
+    .simnao-btn { padding: 16px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="offline-banner">📵 Sem conexão — pesquisas salvas localmente e enviadas ao reconectar</div>
+<div id="queue-info"></div>
+<div id="sync-toast"></div>
+
+<!-- Config Overlay -->
+<div class="config-overlay" id="configOverlay">
+  <div class="config-box">
+    <div style="font-size:40px;margin-bottom:12px;text-align:center">⚙️</div>
+    <h2>Configuração do Dispositivo</h2>
+    <p>Defina o município e a unidade. Esta pesquisa é sempre de <strong>Colaborador</strong>.</p>
+
+    <div id="configAuthArea">
+      <div class="config-field">
+        <label>Senha</label>
+        <input type="password" id="configSenha" placeholder="Digite a senha">
+      </div>
+      <div class="config-actions">
+        <button class="btn-config-save" id="btnEntrarConfig">Entrar</button>
+        <button class="btn-config-cancel" id="btnCancelarAuth">Cancelar</button>
+      </div>
+      <div class="config-error" id="configSenhaErro">Senha incorreta.</div>
+    </div>
+
+    <div id="configFormArea" style="display:none">
+      <div id="configLoadingMsg" style="text-align:center;padding:24px 0;color:#7f8c8d;font-size:14px">⏳ Carregando unidades...</div>
+      <div id="configSelectArea" style="display:none">
+        <div class="config-field">
+          <label>Tipo de Pesquisa</label>
+          <div class="tipo-fixo">👷 Colaborador</div>
+        </div>
+        <div class="config-field">
+          <label>Município</label>
+          <select id="configMunicipio">
+            <option value="">Selecione o município...</option>
+          </select>
+        </div>
+        <div class="config-field">
+          <label>Unidade de Saúde</label>
+          <select id="configUnidade" disabled>
+            <option value="">Selecione a unidade...</option>
+          </select>
+        </div>
+      </div>
+      <div class="config-actions">
+        <button class="btn-config-save" id="btnSalvarConfig" disabled>Salvar</button>
+        <button class="btn-config-cancel" id="btnCancelarConfig">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Formulário -->
+<div class="card">
+  <div class="logo-area">
+    <img class="logo-isv" src="assets/Logo-isv.svg" alt="Instituto São Vicente">
+    <div class="hospital-name"><span class="logo-icon">👷</span>PESQUISA<br>COLABORADOR</div>
+    <img class="logo-municipio" id="logoMunicipio" src="" alt="">
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <!-- STEP 0: Welcome -->
+  <div class="step active" id="step-0">
+    <div class="welcome-icon">👋</div>
+    <div class="welcome-title">Sua opinião importa!</div>
+    <div class="welcome-sub">
+      Ajude-nos a melhorar o ambiente e as condições de trabalho respondendo algumas perguntas rápidas.
+    </div>
+    <div class="unit-badge" id="unitBadge">📍 Carregando...</div>
+    <div class="tipo-badge">👷 Colaborador</div>
+    <div class="time-badge">⏱ Menos de 1 minuto</div>
+    <button class="btn-next" id="btnIniciar" onclick="nextStep()">Iniciar Pesquisa</button>
+    <button class="btn-config-inline" id="btnConfigInline">⚙ Configurar unidade</button>
+  </div>
+
+  <!-- STEP 2: Instalações -->
+  <div class="step" id="step-2">
+    <div class="question-label">Pergunta 1 de 8</div>
+    <div class="question-text">Estou satisfeito(a) com as instalações do meu local de trabalho.</div>
+    <div class="stars" id="stars-instalacoes"></div>
+    <div class="star-labels"><span>Muito insatisfeito</span><span>Muito satisfeito</span></div>
+    <button class="btn-next" id="btnInstalacoes" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('instalacoes')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 3: Higiene -->
+  <div class="step" id="step-3">
+    <div class="question-label">Pergunta 2 de 8</div>
+    <div class="question-text">Estou satisfeito(a) com as condições de higiene.</div>
+    <div class="stars" id="stars-higiene"></div>
+    <div class="star-labels"><span>Muito insatisfeito</span><span>Muito satisfeito</span></div>
+    <button class="btn-next" id="btnHigiene" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('higiene')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 4: Segurança -->
+  <div class="step" id="step-4">
+    <div class="question-label">Pergunta 3 de 8</div>
+    <div class="question-text">Estou satisfeito(a) com as condições de segurança.</div>
+    <div class="stars" id="stars-seguranca"></div>
+    <div class="star-labels"><span>Muito insatisfeito</span><span>Muito satisfeito</span></div>
+    <button class="btn-next" id="btnSeguranca" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('seguranca')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 5: Meios de trabalho -->
+  <div class="step" id="step-5">
+    <div class="question-label">Pergunta 4 de 8</div>
+    <div class="question-text">Estou satisfeito(a) com os meios necessários para desempenhar minhas funções.</div>
+    <div class="stars" id="stars-meiosTrabalho"></div>
+    <div class="star-labels"><span>Muito insatisfeito</span><span>Muito satisfeito</span></div>
+    <button class="btn-next" id="btnMeiosTrabalho" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('meiosTrabalho')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 6: Conforto/bem-estar -->
+  <div class="step" id="step-6">
+    <div class="question-label">Pergunta 5 de 8</div>
+    <div class="question-text">Como me sinto em relação ao conforto e bem-estar no meu local de trabalho?</div>
+    <div class="stars" id="stars-confortoBemEstar"></div>
+    <div class="star-labels"><span>Muito ruim</span><span>Muito bom</span></div>
+    <button class="btn-next" id="btnConfortoBemEstar" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('confortoBemEstar')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 7: Reconhecimento líderes -->
+  <div class="step" id="step-7">
+    <div class="question-label">Pergunta 6 de 8</div>
+    <div class="question-text">Como me sinto em relação ao reconhecimento do meu trabalho pelos líderes?</div>
+    <div class="stars" id="stars-reconhecimentoLideres"></div>
+    <div class="star-labels"><span>Muito ruim</span><span>Muito bom</span></div>
+    <button class="btn-next" id="btnReconhecimentoLideres" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('reconhecimentoLideres')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 8: Reconhecimento colegas -->
+  <div class="step" id="step-8">
+    <div class="question-label">Pergunta 7 de 8</div>
+    <div class="question-text">Como me sinto em relação ao reconhecimento do meu trabalho pelos demais colegas?</div>
+    <div class="stars" id="stars-reconhecimentoColegas"></div>
+    <div class="star-labels"><span>Muito ruim</span><span>Muito bom</span></div>
+    <button class="btn-next" id="btnReconhecimentoColegas" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-skip" onclick="skipStar('reconhecimentoColegas')">Prefiro não avaliar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 9: Alimentação -->
+  <div class="step" id="step-9">
+    <div class="question-label">Pergunta 8 de 8</div>
+    <div class="question-text">A alimentação fornecida é de qualidade?</div>
+    <div class="simnao-grid">
+      <button class="simnao-btn sim" id="btnAlimSim" onclick="selectAlimentacao('Sim')">✅ Sim</button>
+      <button class="simnao-btn nao" id="btnAlimNao" onclick="selectAlimentacao('Não')">❌ Não</button>
+    </div>
+    <button class="btn-next" id="btnAlimentacao" onclick="nextStep()" disabled>Continuar</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 10: Comentário -->
+  <div class="step" id="step-10">
+    <div class="question-label">Comentário (opcional)</div>
+    <div class="question-text">Utilize esse espaço para sugestões de melhoria e/ou críticas.</div>
+    <textarea id="comentario" placeholder="Escreva aqui sua opinião, sugestão ou crítica..."></textarea>
+    <button class="btn-next" onclick="salvarResposta()">Enviar Pesquisa</button>
+    <button class="btn-back" onclick="prevStep()">← Voltar</button>
+  </div>
+
+  <!-- STEP 11: Obrigado -->
+  <div class="step" id="step-11">
+    <div class="thanks-icon">✅</div>
+    <div class="thanks-title">Muito obrigado!</div>
+    <div class="thanks-sub">Sua avaliação foi registrada com sucesso.<br>Seu feedback nos ajuda a melhorar cada dia mais.</div>
+    <div class="countdown" id="countdown">5</div>
+    <div style="text-align:center;color:#95a5a6;font-size:14px;">segundos para nova pesquisa</div>
+  </div>
+</div>
+
+<button class="admin-link" id="adminBtn" title="Configurar">⚙</button>
+
+<div style="position:fixed;bottom:10px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,0.4);pointer-events:none;">Instituto São Vicente · Pesquisa Colaborador · v1.1.14</div>
+
+<iframe id="form_target" name="form_target" style="display:none"></iframe>
+
+<script>
+  const SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycbwK--quEUwdbc2tvEBiC3UfazOcX0pu9wWGep-0oM3T-s0yZaJ2PYAs9-jv7UpN6Y9O3Q/exec';
+  const STORAGE_KEY = 'pesquisa_colaborador_satisfacao_v1';
+  const QUEUE_KEY   = 'pesquisa_colaborador_form_queue';
+  const CONFIG_KEY  = 'pesquisa_colaborador_config_v1';
+  const EQUIP_KEY   = 'pesquisa_equipamentos_cache';
+
+  const MUNICIPIO_LOGOS = {
+    'Caucaia': 'assets/municipios/caucaia.png'
+  };
+  let SENHA_CONFIG = 'hospital123'; // fallback — substituído pela planilha ao carregar
+
+  let currentStep = 0;
+
+  const PROGRESS = { 0: 0, 1: 0, 2: 12, 3: 25, 4: 37, 5: 50, 6: 62, 7: 75, 8: 87, 9: 93, 10: 100, 11: 100 };
+
+  // ── Configuração do dispositivo ─────────────────────────────────────────────
+  function getConfig() {
+    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}'); } catch(e) { return {}; }
+  }
+
+  function aplicarConfig() {
+    const cfg = getConfig();
+    const badge = document.getElementById('unitBadge');
+    const btnIniciar = document.getElementById('btnIniciar');
+    const logoMun = document.getElementById('logoMunicipio');
+    const configurado = !!(cfg.municipio && cfg.unidade);
+    if (configurado) {
+      badge.textContent = '📍 ' + cfg.unidade + ' — ' + cfg.municipio;
+      badge.className = 'unit-badge';
+      btnIniciar.disabled = false;
+      btnIniciar.textContent = 'Iniciar Pesquisa';
+      const logoSrc = MUNICIPIO_LOGOS[cfg.municipio];
+      if (logoSrc) {
+        logoMun.src = logoSrc;
+        logoMun.alt = cfg.municipio;
+        logoMun.style.display = 'block';
+      } else {
+        logoMun.style.display = 'none';
+      }
+    } else {
+      badge.textContent = '⚠ Unidade não configurada — toque ⚙ para configurar';
+      badge.className = 'unit-badge unconfigured';
+      btnIniciar.disabled = true;
+      btnIniciar.textContent = 'Configure a unidade para iniciar';
+      logoMun.style.display = 'none';
+    }
+  }
+
+  function abrirConfig() {
+    document.getElementById('configSenha').value = '';
+    document.getElementById('configSenhaErro').style.display = 'none';
+    document.getElementById('configAuthArea').style.display = 'block';
+    document.getElementById('configFormArea').style.display = 'none';
+    document.getElementById('configOverlay').style.display = 'flex';
+    setTimeout(() => document.getElementById('configSenha').focus(), 100);
+  }
+
+  function fecharConfig() {
+    document.getElementById('configOverlay').style.display = 'none';
+  }
+
+  async function autenticarConfig() {
+    await configSenhaPromise; // garante que a senha da planilha foi carregada
+    const v = document.getElementById('configSenha').value;
+    if (v !== SENHA_CONFIG) {
+      document.getElementById('configSenhaErro').style.display = 'block';
+      document.getElementById('configSenha').value = '';
+      return;
+    }
+    document.getElementById('configAuthArea').style.display = 'none';
+    document.getElementById('configFormArea').style.display = 'block';
+    await carregarEquipamentos();
+  }
+
+  async function carregarEquipamentos() {
+    document.getElementById('configLoadingMsg').style.display = 'block';
+    document.getElementById('configSelectArea').style.display = 'none';
+    document.getElementById('btnSalvarConfig').disabled = true;
+
+    let equipamentos = [];
+    try {
+      const resp = await fetch(SCRIPT_URL + '?action=config');
+      const data = await resp.json();
+      if (Array.isArray(data) && data.length > 0) {
+        equipamentos = data;
+        localStorage.setItem(EQUIP_KEY, JSON.stringify(equipamentos));
+      }
+    } catch(e) {}
+
+    if (equipamentos.length === 0) {
+      try { equipamentos = JSON.parse(localStorage.getItem(EQUIP_KEY) || '[]'); } catch(e2) {}
+    }
+
+    window._equipamentosCache = equipamentos;
+
+    const municipios = [...new Set(equipamentos.map(e => e.municipio).filter(Boolean))].sort();
+    const selMun = document.getElementById('configMunicipio');
+    selMun.innerHTML = '<option value="">Selecione o município...</option>';
+    municipios.forEach(m => {
+      const o = document.createElement('option'); o.value = m; o.textContent = m; selMun.appendChild(o);
+    });
+
+    const cfg = getConfig();
+    if (cfg.municipio && municipios.includes(cfg.municipio)) {
+      selMun.value = cfg.municipio;
+      municipioConfigChanged();
+    } else {
+      const selUni = document.getElementById('configUnidade');
+      selUni.innerHTML = '<option value="">Selecione a unidade...</option>';
+      selUni.disabled = true;
+    }
+
+    document.getElementById('configLoadingMsg').style.display = 'none';
+    document.getElementById('configSelectArea').style.display = 'block';
+  }
+
+  function municipioConfigChanged() {
+    const equipamentos = window._equipamentosCache || [];
+    const municipio = document.getElementById('configMunicipio').value;
+    const cfg = getConfig();
+    const selUni = document.getElementById('configUnidade');
+
+    if (!municipio) {
+      selUni.innerHTML = '<option value="">Selecione a unidade...</option>';
+      selUni.disabled = true;
+      document.getElementById('btnSalvarConfig').disabled = true;
+      return;
+    }
+
+    const unidades = equipamentos
+      .filter(eq => eq.municipio === municipio)
+      .map(eq => eq.unidade).filter(Boolean).sort();
+
+    selUni.innerHTML = '<option value="">Selecione a unidade...</option>';
+    unidades.forEach(u => {
+      const o = document.createElement('option'); o.value = u; o.textContent = u; selUni.appendChild(o);
+    });
+    selUni.disabled = false;
+
+    if (cfg.municipio === municipio && cfg.unidade && unidades.includes(cfg.unidade)) {
+      selUni.value = cfg.unidade;
+    }
+
+    document.getElementById('btnSalvarConfig').disabled = !selUni.value;
+  }
+
+  function salvarConfig() {
+    const municipio = document.getElementById('configMunicipio').value;
+    const unidade   = document.getElementById('configUnidade').value;
+    if (!municipio || !unidade) return;
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({ municipio, unidade, tipo: 'colaborador' }));
+    aplicarConfig();
+    fecharConfig();
+  }
+
+  // ── Offline queue ───────────────────────────────────────────────────────────
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch(e) { return []; }
+  }
+  function refreshQueueInfo() {
+    const q = getQueue();
+    const info = document.getElementById('queue-info');
+    if (!info) return;
+    if (q.length > 0) {
+      info.textContent = '📦 ' + q.length + ' pendente' + (q.length > 1 ? 's' : '');
+      info.style.display = 'block';
+    } else {
+      info.style.display = 'none';
+    }
+  }
+
+  function saveQueue(q) {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+    refreshQueueInfo();
+  }
+
+  let _toastTimer = null;
+  function showSyncToast(msg) {
+    const el = document.getElementById('sync-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4000);
+  }
+
+  function updateOnlineStatus() {
+    const banner = document.getElementById('offline-banner');
+    if (banner) banner.style.display = navigator.onLine ? 'none' : 'block';
+    if (navigator.onLine) {
+      const q = getQueue();
+      if (q.length > 0) {
+        showSyncToast('🔄 Conexão restaurada! Sincronizando ' + q.length + ' resposta' + (q.length > 1 ? 's' : '') + '...');
+        setTimeout(trySyncQueue, 1200);
+      }
+    }
+  }
+
+  async function postDataComIframe(data, iframeId) {
+    return new Promise((resolve) => {
+      try {
+        const anterior = document.getElementById(iframeId);
+        if (anterior && iframeId !== 'form_target') anterior.remove();
+
+        let iframe;
+        if (iframeId === 'form_target') {
+          iframe = document.getElementById('form_target');
+        } else {
+          iframe = document.createElement('iframe');
+          iframe.name = iframeId; iframe.id = iframeId;
+          iframe.style.display = 'none';
+          document.body.appendChild(iframe);
+        }
+
+        const form = document.createElement('form');
+        form.method = 'POST'; form.action = SCRIPT_URL;
+        form.target = iframeId; form.style.display = 'none';
+        const inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = 'payload';
+        inp.value = JSON.stringify(data);
+        form.appendChild(inp);
+        document.body.appendChild(form);
+
+        const onLoad = () => {
+          iframe.removeEventListener('load', onLoad);
+          try { document.body.removeChild(form); } catch(e) {}
+          if (iframeId !== 'form_target') { try { document.body.removeChild(iframe); } catch(e) {} }
+          resolve(true);
+        };
+        iframe.addEventListener('load', onLoad);
+        setTimeout(() => {
+          iframe.removeEventListener('load', onLoad);
+          try { document.body.removeChild(form); } catch(e) {}
+          if (iframeId !== 'form_target') { try { document.body.removeChild(iframe); } catch(e) {} }
+          resolve(false);
+        }, 20000);
+        form.submit();
+      } catch(e) { console.error('[POST] Erro:', e.message); resolve(false); }
+    });
+  }
+
+  async function postDataFetch(data, iframeIdFallback) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    try {
+      const resp = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: new URLSearchParams({ payload: JSON.stringify(data) }),
+        signal: controller.signal
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const json = await resp.json();
+      if (json && json.status === 'error') {
+        console.warn('[POST fetch] servidor retornou erro:', json.message);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      console.warn('[POST fetch] falhou, tentando iframe como fallback:', e.message);
+      return postDataComIframe(data, iframeIdFallback || 'form_target');
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  function postData(data) { return postDataFetch(data, 'form_target'); }
+
+  let _syncEmAndamento = false;
+  async function trySyncQueue() {
+    if (_syncEmAndamento) return;
+    const q = getQueue();
+    if (q.length === 0) return;
+    _syncEmAndamento = true;
+    try {
+      const idsEnviados = new Set();
+      for (let i = 0; i < q.length; i++) {
+        showSyncToast('🔄 Sincronizando ' + (i + 1) + ' de ' + q.length + '...');
+        const ok = await postDataFetch(q[i], 'pesquisa_colab_sync_' + Date.now() + '_' + i);
+        if (ok) idsEnviados.add(q[i].id);
+        if (i < q.length - 1) await new Promise(r => setTimeout(r, 800));
+      }
+      const atual = getQueue();
+      const remaining = atual.filter(item => !idsEnviados.has(item.id));
+      saveQueue(remaining);
+      if (idsEnviados.size > 0 && remaining.length === 0) {
+        showSyncToast('✅ ' + idsEnviados.size + ' resposta' + (idsEnviados.size > 1 ? 's' : '') + ' enviada' + (idsEnviados.size > 1 ? 's' : '') + ' com sucesso!');
+      } else if (remaining.length > 0) {
+        showSyncToast('⚠ ' + remaining.length + ' resposta' + (remaining.length > 1 ? 's' : '') + ' ainda pendente' + (remaining.length > 1 ? 's' : '') + '.');
+      }
+    } finally {
+      _syncEmAndamento = false;
+    }
+  }
+
+  window.addEventListener('online',  updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+
+  // ── Respostas ───────────────────────────────────────────────────────────────
+  const respostas = {
+    instalacoes: null, higiene: null, seguranca: null, meiosTrabalho: null,
+    confortoBemEstar: null, reconhecimentoLideres: null, reconhecimentoColegas: null,
+    alimentacao: null, comentario: ''
+  };
+
+  const starGroups = ['instalacoes', 'higiene', 'seguranca', 'meiosTrabalho', 'confortoBemEstar', 'reconhecimentoLideres', 'reconhecimentoColegas'];
+  const btnIds = {
+    instalacoes: 'btnInstalacoes', higiene: 'btnHigiene', seguranca: 'btnSeguranca',
+    meiosTrabalho: 'btnMeiosTrabalho', confortoBemEstar: 'btnConfortoBemEstar',
+    reconhecimentoLideres: 'btnReconhecimentoLideres', reconhecimentoColegas: 'btnReconhecimentoColegas'
+  };
+
+  function buildStars() {
+    starGroups.forEach(group => {
+      const container = document.getElementById('stars-' + group);
+      container.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'star-btn'; btn.dataset.v = i; btn.dataset.group = group;
+        btn.textContent = '⭐';
+        btn.onclick = () => selectStar(group, i);
+        container.appendChild(btn);
+      }
+    });
+  }
+
+  function selectStar(group, v) {
+    respostas[group] = v;
+    const stars = document.querySelectorAll(`#stars-${group} .star-btn`);
+    stars.forEach(s => {
+      const sv = parseInt(s.dataset.v);
+      s.classList.toggle('lit', sv <= v);
+    });
+    document.getElementById(btnIds[group]).disabled = false;
+  }
+
+  function skipStar(group) {
+    respostas[group] = null;
+    document.querySelectorAll(`#stars-${group} .star-btn`).forEach(s => s.classList.remove('lit'));
+    document.getElementById(btnIds[group]).disabled = true;
+    nextStep();
+  }
+
+  function selectAlimentacao(v) {
+    respostas.alimentacao = v;
+    document.getElementById('btnAlimSim').classList.toggle('selected', v === 'Sim');
+    document.getElementById('btnAlimNao').classList.toggle('selected', v === 'Não');
+    document.getElementById('btnAlimentacao').disabled = false;
+  }
+
+  function nextStep() {
+    currentStep = currentStep === 0 ? 2 : currentStep + 1;
+    showStep(currentStep);
+  }
+
+  function prevStep() {
+    currentStep = currentStep === 2 ? 0 : currentStep - 1;
+    showStep(currentStep);
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + n).classList.add('active');
+    document.getElementById('progressFill').style.width = (PROGRESS[n] ?? 0) + '%';
+  }
+
+  async function salvarResposta() {
+    respostas.comentario = document.getElementById('comentario').value.trim();
+    const cfg = getConfig();
+
+    const entrada = {
+      id:                     Date.now(),
+      timestamp:              new Date().toISOString(),
+      tipo:                   'colaborador',
+      municipio:              cfg.municipio || '',
+      unidade:                cfg.unidade   || '',
+      instalacoes:            respostas.instalacoes,
+      higiene:                respostas.higiene,
+      seguranca:              respostas.seguranca,
+      meiosTrabalho:          respostas.meiosTrabalho,
+      confortoBemEstar:       respostas.confortoBemEstar,
+      reconhecimentoLideres:  respostas.reconhecimentoLideres,
+      reconhecimentoColegas:  respostas.reconhecimentoColegas,
+      alimentacao:            respostas.alimentacao,
+      comentario:             respostas.comentario
+    };
+
+    const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    local.push(entrada);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+
+    currentStep = 11;
+    showStep(11);
+    iniciarContagem();
+
+    (async () => {
+      try {
+        if (!SCRIPT_URL || SCRIPT_URL === 'COLE_SUA_URL_AQUI') {
+          // sem endpoint — só local
+        } else if (!navigator.onLine) {
+          const q = getQueue(); q.push(entrada); saveQueue(q);
+        } else {
+          const ok = await postData(entrada);
+          if (!ok) { const q = getQueue(); q.push(entrada); saveQueue(q); }
+        }
+      } catch(e) {
+        const q = getQueue(); q.push(entrada); saveQueue(q);
+      }
+    })();
+  }
+
+  function iniciarContagem() {
+    let n = 5;
+    document.getElementById('countdown').textContent = n;
+    const timer = setInterval(() => {
+      n--;
+      document.getElementById('countdown').textContent = n;
+      if (n <= 0) { clearInterval(timer); resetar(); }
+    }, 1000);
+  }
+
+  function resetar() {
+    if (swUpdatePendente) { window.location.reload(); return; }
+
+    Object.assign(respostas, {
+      instalacoes: null, higiene: null, seguranca: null, meiosTrabalho: null,
+      confortoBemEstar: null, reconhecimentoLideres: null, reconhecimentoColegas: null,
+      alimentacao: null, comentario: ''
+    });
+    starGroups.forEach(group => {
+      document.querySelectorAll(`#stars-${group} .star-btn`).forEach(s => s.classList.remove('lit'));
+      document.getElementById(btnIds[group]).disabled = true;
+    });
+    document.getElementById('btnAlimSim').classList.remove('selected');
+    document.getElementById('btnAlimNao').classList.remove('selected');
+    document.getElementById('btnAlimentacao').disabled = true;
+    document.getElementById('comentario').value = '';
+    currentStep = 0;
+    showStep(0);
+  }
+
+  // ── Init ────────────────────────────────────────────────────────────────────
+  buildStars();
+  aplicarConfig();
+
+  const configSenhaPromise = fetch(SCRIPT_URL + '?action=configuracao')
+    .then(r => r.json())
+    .then(cfg => { if (cfg && cfg.senha) SENHA_CONFIG = cfg.senha; })
+    .catch(() => {});
+
+  document.getElementById('btnConfigInline').addEventListener('click', abrirConfig);
+  document.getElementById('adminBtn') && document.getElementById('adminBtn').addEventListener('click', abrirConfig);
+  document.getElementById('unitBadge').addEventListener('click', function() { abrirConfig(); });
+
+  document.getElementById('btnEntrarConfig').addEventListener('click', autenticarConfig);
+  document.getElementById('btnCancelarAuth').addEventListener('click', fecharConfig);
+  document.getElementById('btnSalvarConfig').addEventListener('click', salvarConfig);
+  document.getElementById('btnCancelarConfig').addEventListener('click', fecharConfig);
+  document.getElementById('configSenha').addEventListener('keydown', e => { if (e.key === 'Enter') autenticarConfig(); });
+  document.getElementById('configMunicipio').addEventListener('change', municipioConfigChanged);
+  document.getElementById('configUnidade').addEventListener('change', () => {
+    document.getElementById('btnSalvarConfig').disabled = !document.getElementById('configUnidade').value;
+  });
+
+  refreshQueueInfo();
+  updateOnlineStatus();
+
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  setInterval(() => {
+    if (navigator.onLine && getQueue().length > 0) trySyncQueue();
+  }, 5 * 60 * 1000);
+
+  let swUpdatePendente = false;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/pesquisa-satisfacao/sw.js', { scope: '/pesquisa-satisfacao/' })
+      .then(reg => setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000))
+      .catch(err => console.warn('[SW] Falha no registro:', err));
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (currentStep === 0 && respostas.alimentacao === null) window.location.reload();
+      else swUpdatePendente = true;
+    });
+  }
+</script>
+</body>
+</html>
