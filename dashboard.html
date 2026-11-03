@@ -10,12 +10,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dashboard Satisfação">
-<meta name="app-version" content="1.1.60">
+<meta name="app-version" content="1.1.61">
 <link rel="stylesheet" href="css/instituto.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800;900&display=swap" rel="stylesheet">
-<title>Dashboard v1.1.60 — Pesquisa de Satisfação</title>
+<title>Dashboard v1.1.61 — Pesquisa de Satisfação</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -580,7 +580,7 @@
   <div class="header-left" style="display:flex; align-items:center; gap:14px;">
     <img src="assets/logo-branco.png" alt="" style="width:52px; height:52px; flex-shrink:0;">
     <div>
-      <h1 class="page-header__title">Dashboard de Satisfação <span class="version-badge" id="versionBadge">v1.1.60</span></h1>
+      <h1 class="page-header__title">Dashboard de Satisfação <span class="version-badge" id="versionBadge">v1.1.61</span></h1>
       <p class="page-header__subtitle" id="headerDate">Carregando...</p>
     </div>
   </div>
@@ -1264,6 +1264,15 @@
     }
     document.getElementById('qrToolSection').style.display =
       (papelUsuario === 'admin' || papelUsuario === 'super_admin') ? 'block' : 'none';
+
+    // Escritório Central (clima organizacional) não tem coluna
+    // Município/Unidade — não dá pra filtrar por escopo (ver
+    // dashboard-proxy, ACOES_COM_LINHAS). Só super_admin vê essa base;
+    // admin/visualizador com escopo restrito (por município ou unidade)
+    // não devem ver dados de fora do próprio escopo.
+    const vêEscritorio = papelUsuario === 'super_admin';
+    document.getElementById('btnBaseEscritorio').style.display = vêEscritorio ? '' : 'none';
+    if (!vêEscritorio && baseAtiva === 'escritorio') trocarBase('nova');
   }
 
   // --- INIT ---
