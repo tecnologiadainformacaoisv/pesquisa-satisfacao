@@ -144,7 +144,7 @@
     <div id="conteudoAdmin" style="display:none">
       <section>
         <h2>Convidar novo usuário</h2>
-        <div class="sub">O convite é enviado por e-mail; a pessoa define a própria senha (nunca vemos a senha de ninguém). Admin/Visualizador só veem os municípios marcados abaixo.</div>
+        <div class="sub">O convite é enviado por e-mail; a pessoa define a própria senha (nunca vemos a senha de ninguém). Admin/Visualizador só veem os municípios marcados abaixo — opcionalmente, restrinja a unidades específicas dentro deles.</div>
         <form class="form-convite" id="formConvite">
           <input type="email" id="emailConvite" placeholder="e-mail@institutosaovicente.com.br" required>
           <select id="papelConvite">
@@ -152,8 +152,10 @@
             <option value="admin">Gestor (configura tablets + dashboard do município)</option>
           </select>
           <div id="municipiosConvite" style="flex:1; min-width:260px"></div>
+          <div id="unidadesConvite" style="flex:1; min-width:260px"></div>
           <button type="submit" id="btnConvidar">Convidar</button>
         </form>
+        <div class="sub" style="margin-top:4px">Unidades: deixe sem marcar nenhuma pra ver todas as unidades do(s) município(s) — só marque pra restringir a unidades específicas (ex.: só UPA Jurema em Caucaia).</div>
         <div id="msgConvite" style="margin-top:10px;font-size:13px;"></div>
       </section>
 
@@ -267,6 +269,7 @@
   }
 
   let municipiosDisponiveis = []; // lista real, vinda da aba Equipamentos
+  let equipamentosDisponiveis = []; // [{municipio, unidade}, ...] — pro seletor de unidades
 
   async function carregarMunicipiosDisponiveis() {
     let falhaFetch = false;
@@ -276,16 +279,21 @@
       const resp = await fetch(`${SCRIPT_URL}?action=config&_=${Date.now()}`, { signal: controller.signal });
       clearTimeout(timeout);
       const lista = await resp.json();
+      equipamentosDisponiveis = Array.isArray(lista) ? lista : [];
       municipiosDisponiveis = Array.isArray(lista)
         ? [...new Set(lista.map(e => e.municipio).filter(Boolean))].sort()
         : [];
     } catch (err) {
       console.warn('[Admin] Falha ao buscar municípios da aba Equipamentos:', err.message);
       municipiosDisponiveis = [];
+      equipamentosDisponiveis = [];
       falhaFetch = true;
     }
 
-    renderSeletorMunicipios(document.getElementById('municipiosConvite'), [], falhaFetch);
+    renderSeletorMunicipios(document.getElementById('municipiosConvite'), [], falhaFetch, () => {
+      renderSeletorUnidades(document.getElementById('unidadesConvite'), document.getElementById('municipiosConvite'), []);
+    });
+    renderSeletorUnidades(document.getElementById('unidadesConvite'), document.getElementById('municipiosConvite'), [], falhaFetch);
   }
 
   // -----------------------------------------------------------------------
@@ -296,7 +304,7 @@
   // que saiu da aba, ou uma falha de fetch, não apagar silenciosamente o
   // que o usuário já tinha ao salvar).
   // -----------------------------------------------------------------------
-  function renderSeletorMunicipios(container, selecionados, falhaFetch) {
+  function renderSeletorMunicipios(container, selecionados, falhaFetch, onChange) {
     const setSel = new Set(selecionados || []);
     const todos = [...new Set([...municipiosDisponiveis, ...setSel])].sort();
 
@@ -341,6 +349,7 @@
       checkTodos.addEventListener('change', () => {
         itensCheckbox().forEach(c => { c.checked = checkTodos.checked; });
         atualizarLabelSeletor(container);
+        if (onChange) onChange();
       });
     }
 
@@ -349,9 +358,96 @@
         checkTodos.checked = itensCheckbox().every(c => c.checked);
       }
       atualizarLabelSeletor(container);
+      if (onChange) onChange();
     });
 
     atualizarLabelSeletor(container);
+  }
+
+  // -----------------------------------------------------------------------
+  // Seletor de unidades (opcional) — mesmo padrão do de municípios, mas só
+  // lista unidades dentro do(s) município(s) já marcados no container de
+  // municípios recebido. Reconstruído toda vez que a seleção de município
+  // muda (ver onChange em renderSeletorMunicipios). Valor de cada
+  // checkbox: "Município|Unidade" (bate com o formato esperado em
+  // perfis.unidades e dashboard-proxy).
+  // -----------------------------------------------------------------------
+  function renderSeletorUnidades(container, containerMunicipios, selecionados, falhaFetch) {
+    const municipiosMarcados = new Set(lerSelecionados(containerMunicipios));
+    const setSel = new Set(selecionados || []);
+
+    const disponiveis = equipamentosDisponiveis
+      .filter(e => e.municipio && e.unidade && municipiosMarcados.has(e.municipio))
+      .map(e => `${e.municipio}|${e.unidade}`);
+    const todos = [...new Set([...disponiveis, ...setSel])].sort();
+
+    container.classList.add('ms');
+
+    if (municipiosMarcados.size === 0) {
+      container.innerHTML = `<button type="button" class="ms-toggle" disabled><span class="ms-label">Selecione um município primeiro</span></button>`;
+      return;
+    }
+
+    const todosMarcados = todos.length > 0 && todos.every(par => setSel.has(par));
+    const itensPanel = todos.length
+      ? todos.map(par => {
+          const [mun, uni] = par.split('|');
+          return `
+            <label>
+              <input type="checkbox" class="ms-item" value="${escapeHtml(par)}" ${setSel.has(par) ? 'checked' : ''}>
+              ${escapeHtml(mun)} — ${escapeHtml(uni)}${disponiveis.includes(par) ? '' : ' (fora da aba Equipamentos)'}
+            </label>
+          `;
+        }).join('')
+      : `<div class="ms-vazio">${falhaFetch ? 'Falha ao carregar unidades — recarregue a página' : 'Nenhuma unidade cadastrada nesse(s) município(s)'}</div>`;
+
+    const corpoPanel = todos.length
+      ? `<label class="ms-todos"><input type="checkbox" class="ms-todos-check" ${todosMarcados ? 'checked' : ''}> Todas</label>
+         <div class="ms-sep"></div>${itensPanel}`
+      : itensPanel;
+
+    container.innerHTML = `
+      <button type="button" class="ms-toggle"><span class="ms-label"></span><span class="ms-caret">▾</span></button>
+      <div class="ms-panel" hidden>${corpoPanel}</div>
+    `;
+
+    const toggle = container.querySelector('.ms-toggle');
+    const panel = container.querySelector('.ms-panel');
+    const checkTodos = panel.querySelector('.ms-todos-check');
+    const itensCheckbox = () => [...panel.querySelectorAll('.ms-item')];
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const vaiAbrir = panel.hidden;
+      fecharTodosSeletores();
+      if (vaiAbrir) { panel.hidden = false; container.classList.add('open'); }
+    });
+    panel.addEventListener('click', (e) => e.stopPropagation());
+
+    if (checkTodos) {
+      checkTodos.addEventListener('change', () => {
+        itensCheckbox().forEach(c => { c.checked = checkTodos.checked; });
+        atualizarLabelSeletorUnidades(container);
+      });
+    }
+
+    panel.addEventListener('change', (e) => {
+      if (e.target.classList.contains('ms-item') && checkTodos) {
+        checkTodos.checked = itensCheckbox().every(c => c.checked);
+      }
+      atualizarLabelSeletorUnidades(container);
+    });
+
+    atualizarLabelSeletorUnidades(container);
+  }
+
+  function atualizarLabelSeletorUnidades(container) {
+    const marcados = lerSelecionados(container);
+    const label = container.querySelector('.ms-label');
+    if (!label) return;
+    label.textContent = marcados.length === 0
+      ? 'Todas as unidades (sem restrição)'
+      : marcados.length <= 2 ? marcados.map(p => p.split('|')[1]).join(', ') : `${marcados.length} unidades selecionadas`;
   }
 
   function atualizarLabelSeletor(container) {
@@ -382,7 +478,7 @@
   async function carregarUsuarios() {
     const { data, error } = await supabaseClient
       .from('perfis')
-      .select('id, nome, papel, municipios, criado_em')
+      .select('id, nome, papel, municipios, unidades, criado_em')
       .order('criado_em', { ascending: false });
 
     const corpo = document.getElementById('tabelaUsuarios');
@@ -398,15 +494,21 @@
 
   function renderizarTabelaUsuarios() {
     const corpo = document.getElementById('tabelaUsuarios');
-    corpo.innerHTML = usuariosCache.map(u => `
+    corpo.innerHTML = usuariosCache.map(u => {
+      const municipiosTxt = (u.municipios || []).join(', ') || (u.papel === 'super_admin' ? 'todos' : '—');
+      const unidadesTxt = (u.unidades || []).length
+        ? ` (restrito: ${u.unidades.map(p => p.split('|')[1]).join(', ')})`
+        : '';
+      return `
       <tr data-id="${u.id}">
         <td>${escapeHtml(u.nome || '—')}</td>
         <td class="col-papel"><span class="badge ${u.papel}">${u.papel}</span></td>
-        <td class="col-municipios">${escapeHtml((u.municipios || []).join(', ') || (u.papel === 'super_admin' ? 'todos' : '—'))}</td>
+        <td class="col-municipios">${escapeHtml(municipiosTxt)}${escapeHtml(unidadesTxt)}</td>
         <td>${formatarData(u.criado_em)}</td>
         <td><button class="btn-editar" data-editar="${u.id}">Editar</button></td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
   // Edição inline: troca as células de papel/municípios da linha por
@@ -435,8 +537,13 @@
         <option value="admin" ${u.papel === 'admin' ? 'selected' : ''}>admin</option>
         <option value="super_admin" ${u.papel === 'super_admin' ? 'selected' : ''}>super_admin</option>
       </select>`;
-    linha.querySelector('.col-municipios').innerHTML = '<div class="edicao-municipios"></div>';
-    renderSeletorMunicipios(linha.querySelector('.edicao-municipios'), u.municipios);
+    linha.querySelector('.col-municipios').innerHTML = '<div class="edicao-municipios"></div><div class="edicao-unidades" style="margin-top:6px"></div>';
+    const containerMun = linha.querySelector('.edicao-municipios');
+    const containerUni = linha.querySelector('.edicao-unidades');
+    renderSeletorMunicipios(containerMun, u.municipios, false, () => {
+      renderSeletorUnidades(containerUni, containerMun, []);
+    });
+    renderSeletorUnidades(containerUni, containerMun, u.unidades);
     linha.querySelector('td:last-child').innerHTML = `
       <button class="btn-salvar" data-salvar="${id}">Salvar</button>
       <button class="btn-cancelar" data-cancelar="${id}">Cancelar</button>`;
@@ -449,6 +556,7 @@
 
     const papel = linha.querySelector('.edicao-papel').value;
     const municipios = lerSelecionados(linha.querySelector('.edicao-municipios'));
+    const unidades = lerSelecionados(linha.querySelector('.edicao-unidades'));
 
     if (papel !== 'super_admin' && municipios.length === 0) {
       msg.textContent = 'admin/visualizador precisa de pelo menos 1 município.';
@@ -456,9 +564,10 @@
       return;
     }
 
-    // super_admin não precisa de escopo (vê tudo) — grava municipios vazio
-    // igual ao resto do sistema já trata (ver schema.sql, coluna municipios).
+    // super_admin não precisa de escopo (vê tudo) — grava municipios/unidades
+    // vazio igual ao resto do sistema já trata (ver schema.sql).
     const municipiosGravar = papel === 'super_admin' ? [] : municipios;
+    const unidadesGravar = papel === 'super_admin' ? [] : unidades;
 
     if (papel !== 'super_admin') {
       const atual = usuariosCache.find(x => x.id === id);
@@ -478,7 +587,7 @@
     // perfil — esta chamada é direta do navegador, sem Edge Function.
     const { error } = await supabaseClient
       .from('perfis')
-      .update({ papel, municipios: municipiosGravar })
+      .update({ papel, municipios: municipiosGravar, unidades: unidadesGravar })
       .eq('id', id);
 
     if (error) {
@@ -550,6 +659,7 @@
     const email = document.getElementById('emailConvite').value;
     const papel = document.getElementById('papelConvite').value;
     const municipios = lerSelecionados(document.getElementById('municipiosConvite'));
+    const unidades = lerSelecionados(document.getElementById('unidadesConvite'));
 
     if (municipios.length === 0) {
       msgConvite.textContent = 'Informe pelo menos 1 município.';
@@ -569,7 +679,7 @@
           Authorization: `Bearer ${sessao.session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, papel, municipios }),
+        body: JSON.stringify({ email, papel, municipios, unidades }),
       });
       const resultado = await resp.json();
 
@@ -578,9 +688,12 @@
       msgConvite.textContent = `Convite enviado pra ${email} (${papel}).`;
       msgConvite.style.color = '#1a6b4a';
       document.getElementById('formConvite').reset();
-      // form.reset() não afeta o seletor de municípios (não é um <select>
-      // nativo, é um div montado à mão) — desmarca na mão.
-      renderSeletorMunicipios(document.getElementById('municipiosConvite'), []);
+      // form.reset() não afeta os seletores de município/unidade (não são
+      // <select> nativos, são divs montados à mão) — desmarca na mão.
+      renderSeletorMunicipios(document.getElementById('municipiosConvite'), [], false, () => {
+        renderSeletorUnidades(document.getElementById('unidadesConvite'), document.getElementById('municipiosConvite'), []);
+      });
+      renderSeletorUnidades(document.getElementById('unidadesConvite'), document.getElementById('municipiosConvite'), []);
       await carregarUsuarios();
       await carregarLog();
     } catch (err) {

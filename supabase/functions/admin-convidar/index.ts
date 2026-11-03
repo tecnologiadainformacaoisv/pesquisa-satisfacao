@@ -71,14 +71,14 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ erro: 'Só o super administrador pode convidar usuários.' }), { status: 403, headers: CORS_HEADERS });
   }
 
-  let body: { email?: string; papel?: string; municipios?: string[] };
+  let body: { email?: string; papel?: string; municipios?: string[]; unidades?: string[] };
   try {
     body = await req.json();
   } catch {
     return new Response(JSON.stringify({ erro: 'Corpo da requisição inválido.' }), { status: 400, headers: CORS_HEADERS });
   }
 
-  const { email, papel = 'visualizador', municipios = [] } = body;
+  const { email, papel = 'visualizador', municipios = [], unidades = [] } = body;
   if (!email || !email.includes('@')) {
     return new Response(JSON.stringify({ erro: 'E-mail inválido.' }), { status: 400, headers: CORS_HEADERS });
   }
@@ -109,6 +109,9 @@ Deno.serve(async (req) => {
     nome: email.split('@')[0],
     papel,
     municipios: papel === 'super_admin' ? null : municipios,
+    // Opcional (migration 0004) — restringe a unidades específicas dentro
+    // dos municípios acima. Vazio = vê todas as unidades do(s) município(s).
+    unidades: papel === 'super_admin' ? null : unidades,
     convidado_por: userData.user.id,
   });
 
@@ -124,10 +127,10 @@ Deno.serve(async (req) => {
   await clienteAdmin.from('log_auditoria').insert({
     usuario_id: userData.user.id,
     acao: 'convite',
-    detalhes: { email_convidado: email, papel, municipios },
+    detalhes: { email_convidado: email, papel, municipios, unidades },
   });
 
-  return new Response(JSON.stringify({ ok: true, email, papel, municipios }), {
+  return new Response(JSON.stringify({ ok: true, email, papel, municipios, unidades }), {
     status: 200,
     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
   });
