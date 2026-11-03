@@ -115,6 +115,17 @@ Deno.serve(async (req) => {
   }
 
   const ehSuperAdmin = perfil.papel === 'super_admin';
+
+  // "dadosEscritorio" não tem coluna Município/Unidade (clima
+  // organizacional do escritório central, não vinculado a unidade de
+  // saúde) — não dá pra filtrar por linha como as outras ações, então o
+  // único controle possível é por papel. Bloqueado no servidor (não só
+  // escondido na interface, ver dashboard.html) pra quem não é
+  // super_admin, mesmo com JWT válido chamando a function direto.
+  if (action === 'dadosEscritorio' && !ehSuperAdmin) {
+    return new Response(JSON.stringify({ erro: 'Sem acesso a esta base.' }), { status: 403, headers: CORS_HEADERS });
+  }
+
   const municipiosEscopo = new Set((perfil.municipios ?? []).map(normalizarTexto));
   // Opcional (migration 0004) — vazio = sem restrição extra, só o filtro
   // de município acima já se aplica. Cada item vem como "Município|Unidade"

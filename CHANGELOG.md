@@ -5,6 +5,15 @@ Todas as versões seguem [Semantic Versioning](https://semver.org/lang/pt-BR/):
 
 ---
 
+## [1.1.61] — 2026-11-03
+### Adicionado
+- `supabase/`: escopo de acesso opcional por **unidade** (além de município) no login do dashboard — coluna `perfis.unidades` (migration 0004), filtro extra em `dashboard-proxy`, suporte no convite (`admin-convidar`) e no painel `admin.html` (novo seletor de unidades, populado a partir do(s) município(s) marcado(s)). Caso de uso: diretora administrativa com acesso restrito só à UPA Jurema (Caucaia), não às outras 3 unidades do município.
+
+### Corrigido
+- `dashboard.html` + `supabase/functions/dashboard-proxy`: base **Escritório Central** (clima organizacional) não tem coluna Município/Unidade, então não dava pra filtrar por escopo — ficava acessível pra qualquer usuário autenticado, inclusive quem tem acesso restrito a só 1 unidade. Bloqueado em duas camadas: `dashboard.html` esconde o botão pra quem não é `super_admin`, e `dashboard-proxy` agora recusa (403) a ação `dadosEscritorio` no servidor pra quem não é `super_admin` — a interface sozinha não bastava, dava pra chamar a Edge Function direto com um JWT válido e pegar os dados mesmo sem o botão aparecer.
+
+---
+
 ## [1.1.60] — 2026-10-16
 ### Corrigido
 - `dashboard.html`: dropdown de Mês somava respostas de todos os anos juntos, ignorando o filtro de Ano (ex: "Dezembro" aparecia com total alto mesmo sem o ano corrente ter chegado lá) — `contagemPorMes()` agora respeita o Ano selecionado, igual `contagemPorDia()` já fazia.
