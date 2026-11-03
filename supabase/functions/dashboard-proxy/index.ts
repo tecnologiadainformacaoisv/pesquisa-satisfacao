@@ -63,13 +63,20 @@ const CORS_HEADERS = {
 // "sem filtro": visível a qualquer usuário autenticado do dashboard.
 const ACOES_COM_LINHAS = new Set(['dados', 'dadosAntigos', 'dadosInternos', 'dadosColaboradores', 'config']);
 
-// Normaliza pra comparar município tolerando acento/caixa — mesma lição
-// do bug "Maracanau" vs "Maracanaú" da Fase 2, mas mais forte que a
-// normalização usada lá (appscript/expansaoEquipamentos.js normaliza só
-// NFC/caixa, sem remover acento — aqui precisa remover de fato, porque
-// "Maracanau" e "Maracanaú" só batem se o acento for descartado).
-function normalizarMunicipio(s: string): string {
+// Normaliza pra comparar texto (município OU unidade) tolerando
+// acento/caixa — mesma lição do bug "Maracanau" vs "Maracanaú" da Fase 2,
+// mas mais forte que a normalização usada lá (appscript/expansaoEquipamentos.js
+// normaliza só NFC/caixa, sem remover acento — aqui precisa remover de
+// fato, porque "Maracanau" e "Maracanaú" só batem se o acento for
+// descartado).
+function normalizarTexto(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+// Chave "município|unidade" normalizada — usada pro escopo opcional por
+// unidade (perfis.unidades, migration 0004).
+function chaveMunicipioUnidade(municipio: string, unidade: string): string {
+  return normalizarTexto(municipio) + '|' + normalizarTexto(unidade);
 }
 
 Deno.serve(async (req) => {
@@ -99,7 +106,7 @@ Deno.serve(async (req) => {
 
   const { data: perfil, error: erroPerfil } = await supabase
     .from('perfis')
-    .select('papel, municipios')
+    .select('papel, municipios, unidades')
     .eq('id', userData.user.id)
     .single();
 
@@ -108,7 +115,22 @@ Deno.serve(async (req) => {
   }
 
   const ehSuperAdmin = perfil.papel === 'super_admin';
-  const municipiosEscopo = new Set((perfil.municipios ?? []).map(normalizarMunicipio));
+  const municipiosEscopo = new Set((perfil.municipios ?? []).map(normalizarTexto));
+  // Opcional (migration 0004) — vazio = sem restrição extra, só o filtro
+  // de município acima já se aplica. Cada item vem como "Município|Unidade"
+  // (ver admin.html) — normaliza os dois lados separadamente antes de
+  // remontar a chave, pra bater com chaveMunicipioUnidade() aplicado nas
+  // linhas de dados abaixo.
+  // split('|') assume exatamente 1 "|" por item — seguro porque este valor
+  // só é gerado pelo seletor de admin.html (nunca digitado à mão); se
+  // algum dia um nome de unidade tiver "|" no meio, o split trunca o resto
+  // silenciosamente.
+  const unidadesEscopo = new Set(
+    (perfil.unidades ?? []).map((par: string) => {
+      const [mun, uni] = par.split('|');
+      return chaveMunicipioUnidade(mun ?? '', uni ?? '');
+    })
+  );
 
   // Monta a URL real do Apps Script, incluindo o token que nunca chega
   // no navegador do usuário.
@@ -173,7 +195,14 @@ Deno.serve(async (req) => {
 
   const filtradas = linhas.filter((r: Record<string, unknown>) => {
     const municipioLinha = (r.Municipio ?? r.municipio) as string | undefined;
-    return municipioLinha && municipiosEscopo.has(normalizarMunicipio(municipioLinha));
+    if (!municipioLinha || !municipiosEscopo.has(normalizarTexto(municipioLinha))) return false;
+    // Escopo por unidade é opcional (migration 0004) — se o perfil não tem
+    // nenhuma unidade restrita, passa direto (comportamento de sempre:
+    // vê todas as unidades do município). Se tem, a linha só passa se a
+    // unidade dela estiver na lista.
+    if (unidadesEscopo.size === 0) return true;
+    const unidadeLinha = (r.Unidade ?? r.unidade) as string | undefined;
+    return !!unidadeLinha && unidadesEscopo.has(chaveMunicipioUnidade(municipioLinha, unidadeLinha));
   });
 
   return new Response(JSON.stringify(filtradas), {

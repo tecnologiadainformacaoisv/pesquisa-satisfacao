@@ -5,10 +5,11 @@
 -- seção "Modo de operação").
 --
 -- ⚠️ Este arquivo é a FOTOGRAFIA FINAL do schema (útil pra recriar o banco
--- do zero num projeto novo). O banco em produção foi construído em 2
--- passos — este arquivo original (Etapa A) + a migration incremental em
+-- do zero num projeto novo). O banco em produção foi construído em
+-- passos — este arquivo original (Etapa A) + as migrations incrementais em
 -- supabase/migrations/0002 e 0003 (modelo de município(s) + super_admin,
--- 2026-09-09). Se for recriar do zero, rodar só este arquivo já basta.
+-- 2026-09-09) e 0004 (escopo opcional por unidade, 2026-11-03). Se for
+-- recriar do zero, rodar só este arquivo já basta.
 --
 -- Como aplicar (banco novo):
 --   1. Criar um projeto em https://supabase.com (gratuito no plano free)
@@ -38,6 +39,7 @@ create table public.perfis (
   nome text not null,
   papel public.papel_usuario not null default 'visualizador',
   municipios text[],  -- ex.: ['Guaraciaba do Norte'] — NULL/vazio pra super_admin (não precisa de escopo)
+  unidades text[],  -- opcional, restringe a unidades específicas dentro de "municipios" (ver migration 0004)
   convidado_por uuid references auth.users(id),
   criado_em timestamptz not null default now()
 );
@@ -52,6 +54,12 @@ comment on column public.perfis.municipios is
   'Municípios que esse usuário pode ver/gerenciar. NULL ou vazio pra
    super_admin (não precisa de escopo, vê tudo). Admin/visualizador
    sempre devem ter pelo menos 1 município.';
+
+comment on column public.perfis.unidades is
+  'Opcional. Restringe o escopo de municipios a unidades específicas —
+   cada item no formato "Município|Unidade". NULL/vazio = sem restrição
+   extra (vê todas as unidades do(s) município(s) em "municipios"). Nunca
+   usado pra super_admin.';
 
 -- Log de auditoria: login, convite, configuração de tablet.
 create table public.log_auditoria (
