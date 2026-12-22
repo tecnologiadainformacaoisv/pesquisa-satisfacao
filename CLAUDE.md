@@ -62,10 +62,10 @@ PWA de pesquisa de satisfação de pacientes do **Instituto São Vicente (ISV)**
 Projeto na pasta `Desenvolvimento/`. Padrões globais em:
 
 - **Comandos e agentes:** `~/.claude/` — `/atualizar`, `/encerrar`, agente `revisor`
-- **Assets/estilos compartilhados:** `../shared/`
+- **Assets/estilos compartilhados:** `Desenvolvimento/shared/`
 - **Referência de comandos:** `Desenvolvimento/docs/padroes/comandos-claude.md`
 
-> **NÃO ler** outras pastas de projeto (`projeto-*`, `pessoal-*`) a menos que explicitamente solicitado.
+> **NÃO ler** outras pastas de projeto (`Desenvolvimento/sistemas/`) a menos que explicitamente solicitado.
 
 ---
 
